@@ -1,0 +1,58 @@
+# ProcGuard Configuration Example
+
+[global]
+# Directory where process logs will be stored
+log_dir = "logs"
+
+# Unix socket path for API communication (Linux/macOS)
+socket_path = "/tmp/procguard.sock"
+
+# TCP endpoint for API communication (Windows)
+tcp_address = "127.0.0.1:7878"
+
+# Log rotation settings
+max_log_size = 10485760
+max_log_files = 5
+
+# Maximum backoff duration for restarts (e.g., "1m", "30s")
+backoff_max = "1m"
+
+# Fenêtre (M) du circuit breaker: si un process échoue N fois dans cette fenêtre,
+# ProcGuard stoppe les redémarrages pendant un temps.
+circuit_breaker_window = "30s"
+
+# Health check interval
+health_check_interval = "5s"
+
+# Example process configuration:
+
+[[processes]]
+name = "api"
+cmd = "powershell"
+args = ["-NoProfile", "-Command", "while ($true) { Start-Sleep -Seconds 2; Write-Output 'api heartbeat' }"]
+cwd = "."
+restart = "always"
+stop_timeout = 5000
+
+[processes.env]
+PORT = "8080"
+APP_ENV = "production"
+
+[[processes]]
+name = "worker"
+cmd = "powershell"
+args = ["-NoProfile", "-Command", "while ($true) { Start-Sleep -Seconds 3; Write-Output 'worker job done' }"]
+cwd = "."
+restart = "on-failure"
+stop_timeout = 3000
+
+[processes.env]
+REDIS_URL = "redis://localhost:6379"
+
+[[processes]]
+name = "cron"
+cmd = "powershell"
+args = ["-NoProfile", "-Command", "Write-Output 'cron ran once'; exit 0"]
+cwd = "."
+restart = "never"
+stop_timeout = 10000

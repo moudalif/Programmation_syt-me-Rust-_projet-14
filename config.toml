@@ -1,0 +1,41 @@
+# ProcGuard Configuration (Ubuntu minimal)
+
+[global]
+log_dir = "logs"
+socket_path = "/tmp/procguard.sock"
+max_log_size = 10485760
+max_log_files = 5
+backoff_max = "1m"
+circuit_breaker_window = "30s"
+health_check_interval = "5s"
+
+[[processes]]
+name = "api"
+cmd = "bash"
+args = ["-lc", "while true; do echo 'api heartbeat'; sleep 2; done"]
+cwd = "."
+restart = "always"
+stop_timeout = 5000
+
+[processes.env]
+PORT = "8080"
+APP_ENV = "production"
+
+[[processes]]
+name = "worker"
+cmd = "bash"
+args = ["-lc", "while true; do echo 'worker job done'; sleep 3; done"]
+cwd = "."
+restart = "on-failure"
+stop_timeout = 3000
+
+[processes.env]
+REDIS_URL = "redis://localhost:6379"
+
+[[processes]]
+name = "cron"
+cmd = "bash"
+args = ["-lc", "echo 'cron ran once'; exit 0"]
+cwd = "."
+restart = "never"
+stop_timeout = 10000
